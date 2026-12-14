@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://tasbihcounter.seiamrbijoy400.workers.dev/sitemap.xml

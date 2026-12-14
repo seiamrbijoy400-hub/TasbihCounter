@@ -304,6 +304,9 @@ p {
 
 .lang-switch-btn,
 .skip-intro-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 48px;
   padding: 6px 14px;
   border-radius: var(--radius-pill);
@@ -312,6 +315,7 @@ p {
   color: var(--cream-muted);
   font-size: 0.85rem;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
   transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
 }
@@ -1900,6 +1904,129 @@ p {
 .footer-links .lang-link {
   color: var(--emerald);
   font-weight: 600;
+}
+
+.footer-cluster {
+  margin-top: var(--s3);
+  padding-top: var(--s2);
+  border-top: 1px solid rgba(212, 168, 83, 0.14);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s3);
+  font-size: 0.88rem;
+  color: var(--cream-muted);
+}
+
+.footer-cluster-label {
+  color: var(--gold-bright);
+  font-weight: 600;
+}
+
+.footer-cluster a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  color: var(--cream-muted);
+  text-decoration: none;
+}
+
+.footer-cluster a:hover,
+.footer-cluster a:focus-visible {
+  color: var(--gold-bright);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ==========================================================================
+   Topic Cluster Subpages (Breadcrumb, Hero Header, Sequential 33-33-34 Counter)
+   ========================================================================== */
+
+.subpage-hero {
+  background: linear-gradient(180deg, #09152B 0%, var(--bg-navy) 65%, var(--bg-emerald) 100%);
+  color: var(--cream);
+  padding-top: var(--s4);
+  padding-bottom: var(--s6);
+  border-bottom: 1px solid rgba(212, 168, 83, 0.26);
+}
+
+.breadcrumb-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: var(--s2);
+  font-size: 0.9rem;
+  color: var(--cream-muted);
+}
+
+.breadcrumb-nav a {
+  color: var(--gold-bright);
+  text-decoration: none;
+}
+
+.breadcrumb-nav a:hover,
+.breadcrumb-nav a:focus-visible {
+  text-decoration: underline;
+}
+
+.subpage-hero h1 {
+  font-size: clamp(1.85rem, 4.8vw, 3rem);
+  color: var(--cream);
+  margin-bottom: var(--s2);
+}
+
+.subpage-hero .hero-subline {
+  max-width: 60ch;
+}
+
+.seq-phase-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s1);
+  margin-bottom: var(--s2);
+}
+
+.seq-tab {
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(212, 168, 83, 0.3);
+  background: rgba(8, 20, 38, 0.65);
+  color: var(--cream-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.seq-tab.is-active {
+  border-color: var(--gold);
+  background: rgba(212, 168, 83, 0.18);
+  color: var(--gold-bright);
+}
+
+.seq-tab.is-done {
+  border-color: rgba(47, 191, 138, 0.55);
+  color: var(--emerald);
+}
+
+.article-prose {
+  max-width: 72ch;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  color: var(--slate-ink);
+}
+
+.article-prose h2 {
+  font-size: clamp(1.4rem, 3.2vw, 1.95rem);
+  color: var(--bg-navy);
+  margin-top: var(--s2);
+}
+
+.article-prose p {
+  line-height: 1.75;
 }
 
 .mobile-sticky-bar {

@@ -1,0 +1,16 @@
+{
+  "name": "Tasbih Online — Digital Dhikr Counter",
+  "short_name": "Tasbih Counter",
+  "description": "Free online tasbih and dhikr counter with Arabic, pronunciation, meanings, verified references, and Quran reader.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B1A33",
+  "theme_color": "#0B1A33",
+  "icons": [
+    {
+      "src": "assets/og-image.webp",
+      "sizes": "1200x630",
+      "type": "image/webp"
+    }
+  ]
+}

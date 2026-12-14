@@ -9,7 +9,7 @@
   const desktopTunnelQuery = window.matchMedia('(min-width: 960px)');
 
   const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
-  let currentLang = 'en';
+  let currentLang = document.documentElement.lang.toLowerCase().startsWith('bn') ? 'bn' : 'en';
   let introSkipped = reducedMotionQuery.matches;
 
   function formatNum(num) {
@@ -649,10 +649,10 @@
     observer.observe(hero);
   }
 
-  /* 6. Language switcher (English default, instant Bangla toggle) */
+  /* 6. Language switcher (supports crawlable links + ?lang=bn fallback) */
   function initLanguageToggle() {
     const langBtn = document.getElementById('lang-switch-btn');
-    if (langBtn) {
+    if (langBtn && langBtn.tagName === 'BUTTON') {
       langBtn.addEventListener('click', () => {
         applyLanguage(currentLang === 'en' ? 'bn' : 'en', true);
       });
@@ -660,12 +660,140 @@
 
     try {
       const params = new URLSearchParams(window.location.search);
-      if (params.get('lang') === 'bn') {
+      if (params.get('lang') === 'bn' && currentLang !== 'bn') {
         applyLanguage('bn', false);
       }
     } catch (_) {
-      // Keep default English
+      // Keep default document language
     }
+  }
+
+  /* 7. Sequential 33-33-34 After-Prayer Counter (used on /after-prayer-dhikr/ & /bn/namazer-por-tasbih/) */
+  function initSequentialCounter() {
+    const root = document.getElementById('seq-counter-root');
+    if (!root) return;
+
+    const isBn = currentLang === 'bn';
+    const phases = isBn
+      ? [
+          { ar: 'سُبْحَانَ اللَّهِ', name: 'সুবহানাল্লাহ', mean: 'আল্লাহ সব ত্রুটি থেকে পবিত্র', target: 33 },
+          { ar: 'الْحَمْدُ لِلَّهِ', name: 'আলহামদুলিল্লাহ', mean: 'সমস্ত প্রশংসা আল্লাহর জন্য', target: 33 },
+          { ar: 'اللَّهُ أَكْبَرُ', name: 'আল্লাহু আকবার', mean: 'আল্লাহ সর্বশ্রেষ্ঠ', target: 34 }
+        ]
+      : [
+          { ar: 'سُبْحَانَ اللَّهِ', name: 'SubhanAllah', mean: 'Glory be to Allah', target: 33 },
+          { ar: 'الْحَمْدُ لِلَّهِ', name: 'Alhamdulillah', mean: 'All praise is for Allah', target: 33 },
+          { ar: 'اللَّهُ أَكْبَرُ', name: 'Allahu Akbar', mean: 'Allah is the Greatest', target: 34 }
+        ];
+
+    const counts = [0, 0, 0];
+    let phaseIdx = 0;
+
+    const dialSvg = document.getElementById('seq-dial-svg');
+    const arEl = document.getElementById('seq-arabic');
+    const nameEl = document.getElementById('seq-name');
+    const meanEl = document.getElementById('seq-mean');
+    const countEl = document.getElementById('seq-count');
+    const targetEl = document.getElementById('seq-target');
+    const tapBtn = document.getElementById('seq-tap-btn');
+    const undoBtn = document.getElementById('seq-undo-btn');
+    const resetBtn = document.getElementById('seq-reset-btn');
+    const tabs = Array.from(document.querySelectorAll('.seq-tab'));
+    const donePanel = document.getElementById('seq-done-panel');
+
+    const MAX_BEADS = 34;
+    const dialBeads = [];
+    if (dialSvg) {
+      const ns = 'http://www.w3.org/2000/svg';
+      for (let i = 0; i < MAX_BEADS; i++) {
+        const angle = (i / MAX_BEADS) * Math.PI * 2 - Math.PI / 2;
+        const bead = document.createElementNS(ns, 'circle');
+        bead.setAttribute('class', 'dial-bead');
+        bead.setAttribute('cx', (140 + Math.cos(angle) * 123).toFixed(1));
+        bead.setAttribute('cy', (140 + Math.sin(angle) * 123).toFixed(1));
+        bead.setAttribute('r', '3.8');
+        dialSvg.appendChild(bead);
+        dialBeads.push(bead);
+      }
+    }
+
+    function render() {
+      const p = phases[phaseIdx];
+      const c = counts[phaseIdx];
+      const allDone = counts.every((v, idx) => v >= phases[idx].target);
+
+      arEl.textContent = p.ar;
+      nameEl.textContent = p.name;
+      meanEl.textContent = p.mean;
+      countEl.textContent = formatNum(c);
+      targetEl.textContent = `/ ${formatNum(p.target)}`;
+
+      tabs.forEach((tab, idx) => {
+        tab.classList.toggle('is-active', idx === phaseIdx);
+        tab.classList.toggle('is-done', counts[idx] >= phases[idx].target);
+      });
+
+      dialBeads.forEach((bead, idx) => {
+        if (idx >= p.target) {
+          bead.style.display = 'none';
+          return;
+        }
+        bead.style.display = '';
+        const active = idx < c;
+        const current = idx === c - 1;
+        bead.setAttribute('fill', active ? (current ? '#E9C679' : '#2FBF8A') : 'rgba(212, 168, 83, 0.22)');
+        bead.setAttribute('r', active ? (current ? '6.2' : '4.4') : '3.6');
+      });
+
+      undoBtn.disabled = c === 0;
+      resetBtn.disabled = counts.every((v) => v === 0);
+      tapBtn.disabled = allDone;
+      if (donePanel) donePanel.hidden = !allDone;
+    }
+
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener('click', () => {
+        phaseIdx = idx;
+        render();
+      });
+    });
+
+    tapBtn.addEventListener('click', () => {
+      const p = phases[phaseIdx];
+      if (counts[phaseIdx] < p.target) {
+        counts[phaseIdx] += 1;
+        if (typeof navigator.vibrate === 'function') {
+          navigator.vibrate(counts[phaseIdx] === p.target ? [20, 40, 28] : 12);
+        }
+        if (counts[phaseIdx] >= p.target && phaseIdx < phases.length - 1) {
+          window.setTimeout(() => {
+            if (counts[phaseIdx] >= phases[phaseIdx].target && phaseIdx < phases.length - 1) {
+              phaseIdx += 1;
+              render();
+            }
+          }, 320);
+        }
+      }
+      render();
+    });
+
+    undoBtn.addEventListener('click', () => {
+      if (counts[phaseIdx] > 0) {
+        counts[phaseIdx] -= 1;
+        render();
+      }
+    });
+
+    resetBtn.addEventListener('click', () => {
+      counts[0] = 0;
+      counts[1] = 0;
+      counts[2] = 0;
+      phaseIdx = 0;
+      render();
+      tapBtn.focus();
+    });
+
+    render();
   }
 
   initOrbitingBeads();
@@ -674,4 +802,5 @@
   initFeatureTunnel();
   initMobileStickyBar();
   initLanguageToggle();
+  initSequentialCounter();
 })();
