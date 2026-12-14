@@ -7,14 +7,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,17 +31,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import bd.orgs.tasbihonline.app.domain.model.LapProgress
 import bd.orgs.tasbihonline.app.ui.theme.LocalSanctuaryColors
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Interactive circular Tasbih dial displaying bead markers, animated progress ring,
- * current count, round progress, and touch target for effortless single-handed counting.
+ * Minimalist circular Tasbih tap button with outer progress arc and glowing tip bead,
+ * matching the serene Sanctuary design of https://tasbih-online.orgs.bd/.
  */
 @Composable
 fun TasbihDial(
@@ -50,6 +48,7 @@ fun TasbihDial(
     lapProgress: LapProgress,
     scaleFactor: Float,
     reducedMotion: Boolean,
+    ofTargetLabel: String,
     roundLabel: String,
     tapHint: String,
     onTap: () -> Unit,
@@ -58,7 +57,6 @@ fun TasbihDial(
     val extraColors = LocalSanctuaryColors.current
     val lapColor = extraColors.lapColors[lapProgress.colorIndex % extraColors.lapColors.size]
     val trackColor = extraColors.ringTrack
-    val goldColor = extraColors.gold
 
     val animatedRatio by animateFloatAsState(
         targetValue = lapProgress.ratio.coerceIn(0f, 1f),
@@ -66,20 +64,16 @@ fun TasbihDial(
         label = "tasbihDialSweep",
     )
 
-    val dialDiameter = (248f * scaleFactor.coerceIn(0.8f, 1.3f)).dp
+    val safeScale = scaleFactor.coerceIn(0.8f, 1.3f)
+    val outerDiameter = (204f * safeScale).dp
+    val innerDiameter = (152f * safeScale).dp
     val interactionSource = remember { MutableInteractionSource() }
 
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .size(dialDiameter)
+            .size(outerDiameter)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(
-                width = 1.5.dp,
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f),
-                shape = CircleShape,
-            )
             .clickable(
                 interactionSource = interactionSource,
                 indication = ripple(bounded = true, color = lapColor),
@@ -89,79 +83,91 @@ fun TasbihDial(
             )
             .semantics {
                 liveRegion = LiveRegionMode.Polite
-                contentDescription = "$count, $roundLabel ${lapProgress.round}, ${lapProgress.step} / $target"
+                contentDescription = "$count $ofTargetLabel $target, $roundLabel ${lapProgress.round}"
             },
     ) {
-        Canvas(modifier = Modifier.matchParentSize().padding(14.dp)) {
-            val strokePx = 12.dp.toPx()
-            val inset = strokePx / 2f
-            val arcSize = Size(size.width - strokePx, size.height - strokePx)
-            val topLeft = Offset(inset, inset)
+        Canvas(modifier = Modifier.matchParentSize()) {
+            val outerRingInset = 12.dp.toPx()
+            val arcStrokePx = 4.5.dp.toPx()
+            val arcDiameter = size.minDimension - (outerRingInset * 2f)
+            val arcTopLeft = Offset(
+                (size.width - arcDiameter) / 2f,
+                (size.height - arcDiameter) / 2f,
+            )
+            val arcSize = Size(arcDiameter, arcDiameter)
 
-            // Background track
+            // Faint outer guide ring
+            drawCircle(
+                color = trackColor.copy(alpha = 0.42f),
+                radius = (size.minDimension / 2f) - 2.dp.toPx(),
+                style = Stroke(width = 1.dp.toPx()),
+            )
+
+            // Progress track
             drawArc(
-                color = trackColor,
+                color = trackColor.copy(alpha = 0.7f),
                 startAngle = -90f,
                 sweepAngle = 360f,
                 useCenter = false,
-                topLeft = topLeft,
+                topLeft = arcTopLeft,
                 size = arcSize,
-                style = Stroke(width = strokePx, cap = StrokeCap.Round),
+                style = Stroke(width = 3.5.dp.toPx(), cap = StrokeCap.Round),
             )
 
-            // Active progress arc
+            // Active progress arc + tip bead
             if (animatedRatio > 0f) {
+                val sweep = animatedRatio * 360f
                 drawArc(
                     color = lapColor,
                     startAngle = -90f,
-                    sweepAngle = animatedRatio * 360f,
+                    sweepAngle = sweep,
                     useCenter = false,
-                    topLeft = topLeft,
+                    topLeft = arcTopLeft,
                     size = arcSize,
-                    style = Stroke(width = strokePx, cap = StrokeCap.Round),
+                    style = Stroke(width = arcStrokePx, cap = StrokeCap.Round),
                 )
-            }
 
-            // Subtle 33-bead ring dots along outer perimeter when target <= 100
-            val beadCount = if (target <= 33) target else 33
-            val radius = (size.minDimension / 2f) - inset
-            val center = Offset(size.width / 2f, size.height / 2f)
-            for (i in 0 until beadCount) {
-                val angleRad = Math.toRadians((-90.0 + (360.0 * i / beadCount)))
-                val cx = center.x + (radius * cos(angleRad)).toFloat()
-                val cy = center.y + (radius * sin(angleRad)).toFloat()
-                val isReached = (i.toFloat() / beadCount) < animatedRatio
+                val angleRad = Math.toRadians((-90.0 + sweep))
+                val radius = arcDiameter / 2f
+                val tipX = (size.width / 2f) + (radius * cos(angleRad)).toFloat()
+                val tipY = (size.height / 2f) + (radius * sin(angleRad)).toFloat()
+
                 drawCircle(
-                    color = if (isReached) goldColor else trackColor.copy(alpha = 0.85f),
-                    radius = if (isReached) 2.5.dp.toPx() else 1.8.dp.toPx(),
-                    center = Offset(cx, cy),
+                    color = lapColor.copy(alpha = 0.28f),
+                    radius = 8.dp.toPx(),
+                    center = Offset(tipX, tipY),
+                )
+                drawCircle(
+                    color = lapColor,
+                    radius = 4.2.dp.toPx(),
+                    center = Offset(tipX, tipY),
                 )
             }
         }
 
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(horizontal = 24.dp),
+        // Elevated crisp inner '+' button
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 6.dp,
+            tonalElevation = 1.dp,
+            modifier = Modifier
+                .size(innerDiameter)
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+                    shape = CircleShape,
+                )
+                .background(MaterialTheme.colorScheme.surface, CircleShape),
         ) {
-            Text(
-                text = "$roundLabel ${lapProgress.round}",
-                style = MaterialTheme.typography.labelLarge,
-                color = goldColor,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                text = count.toString(),
-                style = MaterialTheme.typography.displayLarge.copy(
-                    fontSize = (54f * scaleFactor.coerceIn(0.85f, 1.2f)).sp,
-                ),
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = "${lapProgress.step} / $target",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = null,
+                    tint = lapColor,
+                    modifier = Modifier.size((42f * safeScale).dp),
+                )
+            }
         }
     }
 }

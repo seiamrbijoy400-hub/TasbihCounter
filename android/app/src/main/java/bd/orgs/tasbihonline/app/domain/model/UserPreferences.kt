@@ -29,7 +29,7 @@ enum class LanguageMode {
 /** Persisted user preferences stored locally via Jetpack DataStore. */
 @Serializable
 data class UserPreferences(
-    val theme: ThemeMode = ThemeMode.DARK,
+    val theme: ThemeMode = ThemeMode.LIGHT,
     val lang: LanguageMode = LanguageMode.EN,
     val defaultIncrement: Int = 1,
     val defaultTarget: Int = 33,

@@ -17,8 +17,8 @@ class TasbihCounterUiTest {
     @Test
     fun tapDial_incrementsCounterAndNavigatesTabs() {
         composeRule.onNodeWithText("SubhanAllah").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("0, Round 1, 0 / 33").performClick()
-        composeRule.onNodeWithContentDescription("1, Round 1, 1 / 33").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("0 of 33, Round 1").performClick()
+        composeRule.onNodeWithContentDescription("1 of 33, Round 1").assertIsDisplayed()
 
         composeRule.onNodeWithText("Dhikr").performClick()
         composeRule.onNodeWithText("Alhamdulillah").assertIsDisplayed()

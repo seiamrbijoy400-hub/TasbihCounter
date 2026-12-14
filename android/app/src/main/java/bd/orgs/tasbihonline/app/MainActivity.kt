@@ -8,11 +8,13 @@ import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -168,7 +170,12 @@ fun TasbihAppShell(
 ) {
     val strings = AppStrings.forLanguage(uiState.preferences.lang)
     var currentDestination by rememberSaveable { mutableStateOf(TasbihDestination.COUNTER) }
+    var isFocusMode by rememberSaveable { mutableStateOf(false) }
     var pendingExternalUrl by remember { mutableStateOf<String?>(null) }
+
+    BackHandler(enabled = currentDestination == TasbihDestination.COUNTER && isFocusMode) {
+        isFocusMode = false
+    }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -257,26 +264,33 @@ fun TasbihAppShell(
             contentWindowInsets = WindowInsets.safeDrawing,
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             topBar = {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = strings.appTitle,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                    ),
-                )
+                if (currentDestination != TasbihDestination.COUNTER) {
+                    TopAppBar(
+                        title = {
+                            Text(
+                                text = strings.appTitle,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.background,
+                        ),
+                    )
+                }
             },
             bottomBar = {
-                if (!useRail) {
+                AnimatedVisibility(
+                    visible = !useRail && !(currentDestination == TasbihDestination.COUNTER && isFocusMode),
+                ) {
                     NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                         navItems.forEach { item ->
                             NavigationBarItem(
                                 selected = currentDestination == item.destination,
-                                onClick = { currentDestination = item.destination },
+                                onClick = {
+                                    isFocusMode = false
+                                    currentDestination = item.destination
+                                },
                                 icon = { Icon(item.icon, contentDescription = item.label) },
                                 label = { Text(item.label, maxLines = 1) },
                             )
@@ -290,12 +304,15 @@ fun TasbihAppShell(
                     .fillMaxSize()
                     .padding(innerPadding),
             ) {
-                if (useRail) {
+                if (useRail && !(currentDestination == TasbihDestination.COUNTER && isFocusMode)) {
                     NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
                         navItems.forEach { item ->
                             NavigationRailItem(
                                 selected = currentDestination == item.destination,
-                                onClick = { currentDestination = item.destination },
+                                onClick = {
+                                    isFocusMode = false
+                                    currentDestination = item.destination
+                                },
                                 icon = { Icon(item.icon, contentDescription = item.label) },
                                 label = { Text(item.label, maxLines = 1) },
                             )
@@ -307,6 +324,8 @@ fun TasbihAppShell(
                     TasbihDestination.COUNTER -> CounterScreen(
                         uiState = uiState,
                         strings = strings,
+                        isFocusMode = isFocusMode,
+                        onToggleFocusMode = { isFocusMode = !isFocusMode },
                         onIncrement = { viewModel.increment() },
                         onDecrement = { viewModel.decrement() },
                         onUndo = { viewModel.undo() },
@@ -324,6 +343,7 @@ fun TasbihAppShell(
                             }
                             viewModel.updateLanguage(next)
                         },
+                        onOpenExternalUrl = { url -> pendingExternalUrl = url },
                         modifier = Modifier.weight(1f),
                     )
                     TasbihDestination.LIBRARY -> LibraryScreen(

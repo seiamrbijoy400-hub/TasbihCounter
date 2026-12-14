@@ -53,7 +53,7 @@ class PreferencesRepository(private val context: Context) {
 
     private fun Preferences.toUserPreferences(): UserPreferences {
         return UserPreferences(
-            theme = ThemeMode.entries.firstOrNull { it.name == this[KEY_THEME] } ?: ThemeMode.DARK,
+            theme = ThemeMode.entries.firstOrNull { it.name == this[KEY_THEME] } ?: ThemeMode.LIGHT,
             lang = LanguageMode.entries.firstOrNull { it.name == this[KEY_LANG] } ?: LanguageMode.EN,
             defaultIncrement = (this[KEY_DEFAULT_INCREMENT] ?: 1).let { if (it in setOf(1, 5, 10)) it else 1 },
             defaultTarget = (this[KEY_DEFAULT_TARGET] ?: 33).coerceIn(1, 1_000_000),
