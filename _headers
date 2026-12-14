@@ -23,7 +23,7 @@
 /ur/*
   X-Frame-Options: SAMEORIGIN
 
-/embed/widget.html
+/embed/widget*
   Content-Security-Policy: frame-ancestors *
   Cache-Control: public, max-age=3600
 

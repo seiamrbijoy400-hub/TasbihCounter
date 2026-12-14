@@ -14,7 +14,7 @@ A lightweight, mobile-first, ad-free multilingual digital tasbih & dhikr counter
 - **French (`fr` — Compteur Tasbih):** `/fr/`
 - **Urdu (`ur` — آن لائن تسبیح کاؤنٹر, RTL):** `/ur/`
 - **Guides & Focused Counters:** `/subhanallah-counter/`, `/after-prayer-dhikr/`, `/quran-sajdah-guide/`
-- **Free Mosque/Blog Embed Widget:** `/embed/` (`<iframe>` widget at `/embed/widget.html`)
+- **Free Mosque/Blog Embed Widget:** `/embed/` (`<iframe>` widget at `/embed/widget`)
 
 ## Key Highlights
 - Pure static HTML, CSS, and vanilla JavaScript deployed on **Cloudflare Workers Static Assets** (zero WebGL, fast initial load under 210 KB).
