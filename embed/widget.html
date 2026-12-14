@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Embeddable Tasbih Counter Widget</title>
+  <meta name="robots" content="noindex, follow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Hind+Siliguri:wght@400;600;700&display=swap">
+  <style>
+    :root { --navy: #0B1A33; --emerald: #0F3D2E; --gold: #D4A853; --mint: #2FBF8A; --cream: #F5EBD7; --muted: #C9C2B3; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: transparent; font-family: 'Hind Siliguri', system-ui, sans-serif; color: var(--cream); }
+    .widget {
+      max-width: 380px; margin: 0 auto; padding: 18px; border-radius: 20px;
+      border: 1px solid rgba(212, 168, 83, 0.45);
+      background: linear-gradient(155deg, var(--navy) 0%, #0D2D30 55%, var(--emerald) 100%);
+      box-shadow: 0 14px 32px rgba(6, 14, 30, 0.35);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+    select {
+      flex: 1; min-height: 38px; padding: 4px 10px; border-radius: 999px;
+      border: 1px solid rgba(212, 168, 83, 0.4); background: rgba(7, 17, 34, 0.85); color: var(--cream);
+      font-family: inherit; font-size: 0.88rem; font-weight: 600;
+    }
+    .pills { display: flex; gap: 6px; }
+    .pill {
+      min-height: 36px; padding: 4px 10px; border-radius: 999px;
+      border: 1px solid rgba(212, 168, 83, 0.32); background: rgba(8, 20, 38, 0.6);
+      color: var(--muted); font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .pill[aria-pressed="true"] { border-color: var(--gold); background: rgba(212, 168, 83, 0.22); color: #F5EBD7; }
+    .tap-pad {
+      width: 100%; padding: 18px 14px; border-radius: 16px;
+      border: 1px solid rgba(212, 168, 83, 0.35);
+      background: radial-gradient(circle, rgba(15, 61, 46, 0.45) 0%, rgba(8, 20, 38, 0.85) 100%);
+      color: var(--cream); text-align: center; cursor: pointer; touch-action: manipulation; user-select: none;
+    }
+    .tap-pad:active { transform: scale(0.985); }
+    .ar { font-family: 'Amiri', serif; font-size: 1.8rem; color: #E9C679; line-height: 1.5; display: block; }
+    .mean { font-size: 0.86rem; color: var(--muted); display: block; margin-top: 2px; }
+    .count { font-size: 2.2rem; font-weight: 700; color: var(--mint); font-variant-numeric: tabular-nums; margin-top: 6px; display: block; }
+    .count small { font-size: 0.95rem; color: var(--muted); font-weight: 500; }
+    .actions { display: flex; gap: 8px; }
+    .btn {
+      flex: 1; min-height: 40px; border-radius: 999px; border: 1px solid rgba(212, 168, 83, 0.35);
+      background: rgba(11, 26, 51, 0.72); color: var(--cream); font-weight: 600; cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .foot { display: flex; justify-content: space-between; align-items: center; font-size: 0.76rem; color: var(--muted); border-top: 1px solid rgba(212, 168, 83, 0.18); padding-top: 8px; }
+    .foot a { color: #E9C679; text-decoration: none; font-weight: 600; }
+    .foot a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="widget">
+    <div class="row">
+      <select id="w-dhikr" aria-label="Select dhikr">
+        <option value="0">SubhanAllah</option>
+        <option value="1">Alhamdulillah</option>
+        <option value="2">Allahu Akbar</option>
+        <option value="3">Astaghfirullah</option>
+        <option value="4">La ilaha illallah</option>
+      </select>
+      <div class="pills" aria-label="Increment step">
+        <button type="button" class="pill" data-step="1" aria-pressed="true">+1</button>
+        <button type="button" class="pill" data-step="5" aria-pressed="false">+5</button>
+        <button type="button" class="pill" data-step="10" aria-pressed="false">+10</button>
+      </div>
+    </div>
+
+    <div class="pills" aria-label="Target">
+      <button type="button" class="pill" data-target="33" aria-pressed="true">33</button>
+      <button type="button" class="pill" data-target="99" aria-pressed="false">99</button>
+      <button type="button" class="pill" data-target="100" aria-pressed="false">100</button>
+    </div>
+
+    <button type="button" class="tap-pad" id="w-tap">
+      <span class="ar" id="w-ar" lang="ar" dir="rtl">سُبْحَانَ اللَّهِ</span>
+      <span class="mean" id="w-mean">Glory be to Allah</span>
+      <span class="count"><span id="w-count">0</span> <small>/ <span id="w-target">33</span></small></span>
+    </button>
+
+    <div class="actions">
+      <button type="button" class="btn" id="w-undo" disabled>Undo</button>
+      <button type="button" class="btn" id="w-reset" disabled>Reset</button>
+    </div>
+
+    <div class="foot">
+      <span>Ad-free · Saved locally</span>
+      <a href="https://tasbihcounter.seiamrbijoy400.workers.dev/" target="_blank" rel="noopener">Tasbih Counter</a>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    const DHIKRS = [
+      { ar: 'سُبْحَانَ اللَّهِ', mean: 'Glory be to Allah' },
+      { ar: 'الْحَمْدُ لِلَّهِ', mean: 'All praise is for Allah' },
+      { ar: 'اللَّهُ أَكْبَرُ', mean: 'Allah is the Greatest' },
+      { ar: 'أَسْتَغْفِرُ اللَّهَ', mean: 'I seek forgiveness from Allah' },
+      { ar: 'لَا إِلَٰهَ إِلَّا اللَّهُ', mean: 'There is no god but Allah' }
+    ];
+    const KEY = 'tasbih_embed_widget_v1';
+    let state = { idx: 0, count: 0, target: 33, step: 1 };
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (saved && typeof saved.count === 'number') state = Object.assign(state, saved);
+    } catch (_) {}
+
+    const hist = [];
+    const sel = document.getElementById('w-dhikr');
+    const ar = document.getElementById('w-ar');
+    const mean = document.getElementById('w-mean');
+    const cnt = document.getElementById('w-count');
+    const tgt = document.getElementById('w-target');
+    const tap = document.getElementById('w-tap');
+    const undo = document.getElementById('w-undo');
+    const reset = document.getElementById('w-reset');
+    const stepBtns = Array.from(document.querySelectorAll('[data-step]'));
+    const tgtBtns = Array.from(document.querySelectorAll('[data-target]'));
+
+    function render() {
+      const d = DHIKRS[state.idx] || DHIKRS[0];
+      sel.value = String(state.idx);
+      ar.textContent = d.ar;
+      mean.textContent = d.mean;
+      cnt.textContent = String(state.count);
+      tgt.textContent = String(state.target);
+      undo.disabled = state.count === 0;
+      reset.disabled = state.count === 0;
+      stepBtns.forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.step) === state.step)));
+      tgtBtns.forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.target) === state.target)));
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {}
+    }
+
+    sel.addEventListener('change', () => { state.idx = Number(sel.value) || 0; render(); });
+    stepBtns.forEach(b => b.addEventListener('click', () => { state.step = Number(b.dataset.step); render(); }));
+    tgtBtns.forEach(b => b.addEventListener('click', () => { state.target = Number(b.dataset.target); render(); }));
+    tap.addEventListener('click', () => {
+      hist.push(state.count);
+      if (hist.length > 40) hist.shift();
+      state.count += state.step;
+      if (navigator.vibrate) navigator.vibrate(state.count === state.target ? [20, 40, 25] : 10);
+      render();
+    });
+    undo.addEventListener('click', () => {
+      state.count = hist.length ? hist.pop() : Math.max(0, state.count - 1);
+      render();
+    });
+    reset.addEventListener('click', () => { state.count = 0; hist.length = 0; render(); });
+    render();
+  })();
+  </script>
+</body>
+</html>

@@ -400,13 +400,29 @@
     });
   }
 
-  /* 3. Interactive 33-Bead Dial Demo Counter */
-  function initDemoCounter() {
-    const TARGET = 33;
-    let count = 0;
+  /* Safe localStorage helpers */
+  function loadSaved(key, fallback) {
+    try {
+      const raw = window.localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
 
+  function saveState(key, val) {
+    try {
+      window.localStorage.setItem(key, JSON.stringify(val));
+    } catch (_) {
+      // Ignore storage quota or sandbox restrictions
+    }
+  }
+
+  /* 3. Interactive 33-Bead Dial Demo Counter (supports enhanced persistent mode on subpages) */
+  function initDemoCounter() {
     const dialSvg = document.getElementById('demo-dial-svg');
     const countEl = document.getElementById('demo-count-bn');
+    const targetSlashEl = document.querySelector('.count-slash');
     const tapBtn = document.getElementById('demo-tap-btn');
     const undoBtn = document.getElementById('demo-undo-btn');
     const resetBtn = document.getElementById('demo-reset-btn');
@@ -417,14 +433,24 @@
 
     if (!countEl || !tapBtn || !undoBtn || !resetBtn) return;
 
+    const enhanced = tapBtn.dataset.enhancedCounter === 'true';
+    const STORAGE_KEY = 'tasbih_subhanallah_v1';
+    const saved = enhanced ? loadSaved(STORAGE_KEY, null) : null;
+
+    let target = enhanced && saved && saved.target > 0 ? saved.target : 33;
+    let count = enhanced && saved && saved.count >= 0 ? saved.count : 0;
+    let step = enhanced && saved && [1, 5, 10].includes(saved.step) ? saved.step : 1;
+    const history = [];
+
     const dialBeads = [];
     if (dialSvg) {
       const ns = 'http://www.w3.org/2000/svg';
       const cx = 140;
       const cy = 140;
       const r = 123;
-      for (let i = 0; i < TARGET; i++) {
-        const angle = (i / TARGET) * Math.PI * 2 - Math.PI / 2;
+      const totalBeads = 33;
+      for (let i = 0; i < totalBeads; i++) {
+        const angle = (i / totalBeads) * Math.PI * 2 - Math.PI / 2;
         const bead = document.createElementNS(ns, 'circle');
         bead.setAttribute('class', 'dial-bead');
         bead.setAttribute('cx', (cx + Math.cos(angle) * r).toFixed(1));
@@ -454,15 +480,28 @@
       }, 1250);
     }
 
+    const stepBtns = Array.from(document.querySelectorAll('[data-demo-step]'));
+    const targetBtns = Array.from(document.querySelectorAll('[data-demo-target]'));
+    const customTargetInput = document.getElementById('demo-custom-target');
+
     function render() {
       countEl.textContent = formatNum(count);
-      undoBtn.disabled = count === 0;
+      if (enhanced && targetSlashEl) {
+        targetSlashEl.textContent = `/ ${formatNum(target)}`;
+      }
+      undoBtn.disabled = enhanced ? (history.length === 0 && count === 0) : count === 0;
       resetBtn.disabled = count === 0;
-      tapBtn.disabled = count >= TARGET;
+      tapBtn.disabled = !enhanced && count >= target;
+
+      stepBtns.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.demoStep) === step)));
+      targetBtns.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.demoTarget) === target)));
+
+      const filledCount = target > 0 ? Math.min(33, Math.round(((count % target || (count >= target ? target : 0)) / target) * 33)) : 0;
+      const beadProgress = !enhanced ? count : (count > 0 && count % target === 0 ? 33 : filledCount);
 
       dialBeads.forEach((bead, idx) => {
-        const active = idx < count;
-        const isCurrent = idx === count - 1;
+        const active = idx < beadProgress;
+        const isCurrent = idx === beadProgress - 1;
         if (active) {
           bead.setAttribute('fill', isCurrent ? '#E9C679' : '#2FBF8A');
           bead.setAttribute('r', isCurrent ? '6.2' : idx % 11 === 0 ? '5.0' : '4.2');
@@ -472,27 +511,64 @@
         }
       });
 
-      const reached = count >= TARGET;
+      const reached = count >= target;
       if (miniDoor) miniDoor.classList.toggle('is-open', reached);
       if (idleCaption) idleCaption.hidden = reached;
       if (completePanel) completePanel.hidden = !reached;
+
+      if (enhanced) {
+        saveState(STORAGE_KEY, { count, target, step });
+      }
+    }
+
+    if (enhanced) {
+      stepBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          step = Number(btn.dataset.demoStep) || 1;
+          render();
+        });
+      });
+      targetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          target = Number(btn.dataset.demoTarget) || 33;
+          if (customTargetInput) customTargetInput.value = '';
+          render();
+        });
+      });
+      if (customTargetInput) {
+        customTargetInput.addEventListener('change', () => {
+          const val = parseInt(customTargetInput.value, 10);
+          if (val >= 1 && val <= 99999) {
+            target = val;
+            render();
+          }
+        });
+      }
     }
 
     tapBtn.addEventListener('click', () => {
-      if (count >= TARGET) return;
-      count += 1;
+      if (!enhanced && count >= target) return;
+      const prev = count;
+      history.push(prev);
+      if (history.length > 50) history.shift();
+      count += step;
+      const justReached = prev < target && count >= target;
       if (typeof navigator.vibrate === 'function') {
-        navigator.vibrate(count === TARGET ? [22, 45, 32] : 12);
+        navigator.vibrate(justReached ? [22, 45, 32] : 12);
       }
       render();
-      if (count === TARGET) {
+      if (justReached) {
         spawnGoldParticles();
       }
     });
 
     undoBtn.addEventListener('click', () => {
       if (count <= 0) return;
-      count -= 1;
+      if (history.length > 0) {
+        count = history.pop();
+      } else {
+        count = Math.max(0, count - 1);
+      }
       if (typeof navigator.vibrate === 'function') {
         navigator.vibrate(8);
       }
@@ -501,6 +577,7 @@
 
     resetBtn.addEventListener('click', () => {
       count = 0;
+      history.length = 0;
       render();
       tapBtn.focus();
     });
@@ -714,8 +791,11 @@
 
     const phases = PHASE_SETS[docLang] || PHASE_SETS.en;
 
-    const counts = [0, 0, 0];
-    let phaseIdx = 0;
+    const STORAGE_KEY = `tasbih_seq_${docLang}`;
+    const saved = loadSaved(STORAGE_KEY, null);
+    const counts = saved && Array.isArray(saved.counts) && saved.counts.length === 3 ? saved.counts : [0, 0, 0];
+    let phaseIdx = saved && typeof saved.phaseIdx === 'number' && saved.phaseIdx >= 0 && saved.phaseIdx < 3 ? saved.phaseIdx : 0;
+    let step = 1;
 
     const dialSvg = document.getElementById('seq-dial-svg');
     const arEl = document.getElementById('seq-arabic');
@@ -728,6 +808,7 @@
     const resetBtn = document.getElementById('seq-reset-btn');
     const tabs = Array.from(document.querySelectorAll('.seq-tab'));
     const donePanel = document.getElementById('seq-done-panel');
+    const stepBtns = Array.from(document.querySelectorAll('[data-seq-step]'));
 
     const MAX_BEADS = 34;
     const dialBeads = [];
@@ -760,6 +841,7 @@
         tab.classList.toggle('is-active', idx === phaseIdx);
         tab.classList.toggle('is-done', counts[idx] >= phases[idx].target);
       });
+      stepBtns.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.seqStep) === step)));
 
       dialBeads.forEach((bead, idx) => {
         if (idx >= p.target) {
@@ -768,7 +850,7 @@
         }
         bead.style.display = '';
         const active = idx < c;
-        const current = idx === c - 1;
+        const current = idx === Math.min(c, p.target) - 1;
         bead.setAttribute('fill', active ? (current ? '#E9C679' : '#2FBF8A') : 'rgba(212, 168, 83, 0.22)');
         bead.setAttribute('r', active ? (current ? '6.2' : '4.4') : '3.6');
       });
@@ -777,7 +859,15 @@
       resetBtn.disabled = counts.every((v) => v === 0);
       tapBtn.disabled = allDone;
       if (donePanel) donePanel.hidden = !allDone;
+      saveState(STORAGE_KEY, { counts, phaseIdx });
     }
+
+    stepBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        step = Number(btn.dataset.seqStep) || 1;
+        render();
+      });
+    });
 
     tabs.forEach((tab, idx) => {
       tab.addEventListener('click', () => {
@@ -789,7 +879,7 @@
     tapBtn.addEventListener('click', () => {
       const p = phases[phaseIdx];
       if (counts[phaseIdx] < p.target) {
-        counts[phaseIdx] += 1;
+        counts[phaseIdx] = Math.min(p.target, counts[phaseIdx] + step);
         if (typeof navigator.vibrate === 'function') {
           navigator.vibrate(counts[phaseIdx] === p.target ? [20, 40, 28] : 12);
         }
@@ -807,7 +897,7 @@
 
     undoBtn.addEventListener('click', () => {
       if (counts[phaseIdx] > 0) {
-        counts[phaseIdx] -= 1;
+        counts[phaseIdx] = Math.max(0, counts[phaseIdx] - 1);
         render();
       }
     });
@@ -824,6 +914,34 @@
     render();
   }
 
+  /* 8. Embed Snippet Copy Button (/embed/) */
+  function initEmbedCopy() {
+    const copyBtn = document.getElementById('copy-embed-btn');
+    const codeBox = document.getElementById('embed-code-box');
+    const feedback = document.getElementById('copy-feedback');
+    if (!copyBtn || !codeBox) return;
+
+    copyBtn.addEventListener('click', async () => {
+      const text = codeBox.value;
+      let copied = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        }
+      } catch (_) {}
+
+      if (!copied) {
+        codeBox.select();
+        copied = document.execCommand('copy');
+      }
+
+      if (feedback) {
+        feedback.textContent = copied ? 'Copied ✓' : 'Select and copy above';
+      }
+    });
+  }
+
   initOrbitingBeads();
   initHeroExperience();
   initDemoCounter();
@@ -831,4 +949,5 @@
   initMobileStickyBar();
   initLanguageToggle();
   initSequentialCounter();
+  initEmbedCopy();
 })();

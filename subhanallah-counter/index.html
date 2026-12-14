@@ -98,7 +98,18 @@
         <h2 id="counter-heading" class="sr-only">SubhanAllah 33 Tap Counter</h2>
         <div class="demo-instrument glass-card">
           <div class="demo-dial-column">
-            <button type="button" class="tasbih-dial-trigger" id="demo-tap-btn" aria-label="Tap to count SubhanAllah (+1)">
+            <div class="counter-config-row" aria-label="Increment step">
+              <button type="button" class="pill-toggle" data-demo-step="1" aria-pressed="true">+1</button>
+              <button type="button" class="pill-toggle" data-demo-step="5" aria-pressed="false">+5</button>
+              <button type="button" class="pill-toggle" data-demo-step="10" aria-pressed="false">+10</button>
+            </div>
+            <div class="counter-config-row" aria-label="Target count">
+              <button type="button" class="pill-toggle" data-demo-target="33" aria-pressed="true">Target: 33</button>
+              <button type="button" class="pill-toggle" data-demo-target="99" aria-pressed="false">99</button>
+              <button type="button" class="pill-toggle" data-demo-target="100" aria-pressed="false">100</button>
+              <input type="number" id="demo-custom-target" class="custom-target-input" min="1" max="99999" placeholder="Custom" aria-label="Custom target">
+            </div>
+            <button type="button" class="tasbih-dial-trigger" id="demo-tap-btn" data-enhanced-counter="true" aria-label="Tap to count SubhanAllah">
               <svg class="tasbih-dial-svg" viewBox="0 0 280 280" aria-hidden="true" id="demo-dial-svg">
                 <circle cx="140" cy="140" r="106" fill="rgba(8, 20, 38, 0.72)" stroke="rgba(212, 168, 83, 0.18)" stroke-width="1"/>
                 <circle cx="140" cy="140" r="88" fill="none" stroke="rgba(47, 191, 138, 0.14)" stroke-width="1" stroke-dasharray="3 5"/>
