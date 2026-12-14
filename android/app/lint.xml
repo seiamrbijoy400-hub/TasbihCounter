@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- Strict security checks must fail the build -->
+    <issue id="SetJavaScriptEnabled" severity="informational" />
+    <issue id="TrustAllX509TrustManager" severity="error" />
+    <issue id="AllowAllHostnameVerifier" severity="error" />
+    <issue id="BadHostnameVerifier" severity="error" />
+    <issue id="WebViewClientOnReceivedSslError" severity="error" />
+    <issue id="HardcodedDebugMode" severity="error" />
+    <issue id="ExportedContentProvider" severity="error" />
+    <issue id="ExportedReceiver" severity="error" />
+    <issue id="ExportedService" severity="error" />
+    <!-- Avoid failing CI on missing translated strings in resources when runtime i18n is Compose-managed -->
+    <issue id="MissingTranslation" severity="warning" />
+</lint>

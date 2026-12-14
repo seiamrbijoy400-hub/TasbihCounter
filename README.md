@@ -15,6 +15,7 @@ A lightweight, mobile-first, ad-free multilingual digital tasbih & dhikr counter
 - **Urdu (`ur` — آن لائن تسبیح کاؤنٹر, RTL):** `/ur/`
 - **Guides & Focused Counters:** `/subhanallah-counter/`, `/after-prayer-dhikr/`, `/quran-sajdah-guide/`
 - **Free Mosque/Blog Embed Widget:** `/embed/` (`<iframe>` widget at `/embed/widget`)
+- **Official Android App (`android/`):** Native Kotlin/Compose offline-first Tasbih, Dhikr library & hardened Quran reader built via GitHub Actions ([Download Latest APK](https://github.com/seiamrbijoy400-hub/TasbihCounter/releases/latest/download/TasbihOnline.apk))
 
 ## Key Highlights
 - Pure static HTML, CSS, and vanilla JavaScript deployed on **Cloudflare Workers Static Assets** (zero WebGL, fast initial load under 210 KB).
