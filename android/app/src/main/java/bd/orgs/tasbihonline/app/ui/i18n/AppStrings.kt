@@ -102,6 +102,12 @@ data class AppStrings(
     val securityBlockedTitle: String,
     val securityBlockedBody: String,
     val afterPrayerFlow: String,
+    val liveSiteAction: String,
+    val offlineModeAction: String,
+    val exitAppAction: String,
+    val liveOptionsTitle: String,
+    val keepScreenOnAction: String,
+    val reloadLiveAction: String,
 ) {
     fun categoryLabel(category: DhikrCategory): String = when (this) {
         BN -> when (category) {
@@ -223,6 +229,12 @@ data class AppStrings(
             securityBlockedTitle = "Blocked Unsafe Connection",
             securityBlockedBody = "A non-HTTPS or untrusted request was blocked to keep your session safe.",
             afterPrayerFlow = "After-Prayer (33·33·33+1)",
+            liveSiteAction = "Live Site",
+            offlineModeAction = "Offline Counter & Quran",
+            exitAppAction = "Exit",
+            liveOptionsTitle = "Tasbih Online Options",
+            keepScreenOnAction = "Keep Screen Awake",
+            reloadLiveAction = "Reload Live Site",
         )
 
         val BN = AppStrings(
@@ -323,6 +335,12 @@ data class AppStrings(
             securityBlockedTitle = "অনিরাপদ সংযোগ ব্লক করা হয়েছে",
             securityBlockedBody = "আপনার নিরাপত্তার জন্য অ-HTTPS বা অবিশ্বস্ত অনুরোধ বন্ধ করা হয়েছে।",
             afterPrayerFlow = "নামাজের পর (৩৩·৩৩·৩৩+১)",
+            liveSiteAction = "মূল সাইট",
+            offlineModeAction = "অফলাইন কাউন্টার ও কুরআন",
+            exitAppAction = "বন্ধ করুন",
+            liveOptionsTitle = "তাসবিহ অনলাইন অপশন",
+            keepScreenOnAction = "স্ক্রিন চালু রাখুন",
+            reloadLiveAction = "রিলোড করুন",
         )
     }
 }

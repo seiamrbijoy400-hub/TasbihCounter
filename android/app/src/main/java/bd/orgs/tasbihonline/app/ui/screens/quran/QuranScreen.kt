@@ -1,19 +1,5 @@
 package bd.orgs.tasbihonline.app.ui.screens.quran
 
-import android.annotation.SuppressLint
-import android.graphics.Bitmap
-import android.net.http.SslError
-import android.os.Build
-import android.view.ViewGroup
-import android.webkit.RenderProcessGoneDetail
-import android.webkit.SslErrorHandler
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceError
-import android.webkit.WebResourceRequest
-import android.webkit.WebResourceResponse
-import android.webkit.WebSettings
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -45,7 +31,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -56,10 +41,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -70,19 +53,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.webkit.WebSettingsCompat
-import androidx.webkit.WebViewFeature
 import bd.orgs.tasbihonline.app.BuildConfig
 import bd.orgs.tasbihonline.app.domain.model.LanguageMode
 import bd.orgs.tasbihonline.app.domain.model.OfflineAyah
 import bd.orgs.tasbihonline.app.domain.model.SurahSummary
-import bd.orgs.tasbihonline.app.security.NavigationPolicy
-import bd.orgs.tasbihonline.app.security.UrlGuard
+import bd.orgs.tasbihonline.app.ui.components.HardenedSiteWebView
 import bd.orgs.tasbihonline.app.ui.i18n.AppStrings
 import bd.orgs.tasbihonline.app.ui.state.TasbihUiState
 import bd.orgs.tasbihonline.app.ui.theme.LocalSanctuaryColors
-import java.io.ByteArrayInputStream
 
 private enum class QuranTabMode {
     LIVE, OFFLINE
@@ -95,6 +73,7 @@ fun QuranScreen(
     isDarkTheme: Boolean,
     onOpenExternalUrl: (String) -> Unit,
     onSecurityBlock: (String) -> Unit,
+    onRequestExportJson: (suggestedName: String, jsonPayload: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val lang = uiState.preferences.lang
@@ -118,7 +97,6 @@ fun QuranScreen(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        // Mode Switcher Header
         Surface(
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 1.dp,
@@ -199,16 +177,17 @@ fun QuranScreen(
         }
 
         if (tabMode == QuranTabMode.LIVE && !webErrorFallback) {
-            SecureQuranWebView(
+            HardenedSiteWebView(
                 url = targetUrl,
                 isOnline = uiState.isOnline,
                 isDarkTheme = isDarkTheme,
                 onOpenExternalUrl = onOpenExternalUrl,
                 onSecurityBlock = onSecurityBlock,
-                onFallbackToOffline = {
+                onMainFrameError = {
                     webErrorFallback = true
                     tabMode = QuranTabMode.OFFLINE
                 },
+                onRequestExportJson = onRequestExportJson,
                 modifier = Modifier.weight(1f),
             )
         } else {
@@ -233,195 +212,6 @@ fun QuranScreen(
                 },
                 onCloseSurah = { selectedOfflineSurah = null },
                 modifier = Modifier.weight(1f),
-            )
-        }
-    }
-}
-
-@SuppressLint("SetJavaScriptEnabled")
-@Composable
-private fun SecureQuranWebView(
-    url: String,
-    isOnline: Boolean,
-    isDarkTheme: Boolean,
-    onOpenExternalUrl: (String) -> Unit,
-    onSecurityBlock: (String) -> Unit,
-    onFallbackToOffline: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var loadProgress by remember { mutableIntStateOf(0) }
-    var canGoBack by remember { mutableStateOf(false) }
-    var webViewRef by remember { mutableStateOf<WebView?>(null) }
-
-    BackHandler(enabled = canGoBack) {
-        webViewRef?.goBack()
-    }
-
-    LaunchedEffect(webViewRef, isOnline) {
-        webViewRef?.settings?.cacheMode = if (isOnline) {
-            WebSettings.LOAD_DEFAULT
-        } else {
-            WebSettings.LOAD_CACHE_ELSE_NETWORK
-        }
-    }
-
-    LaunchedEffect(webViewRef, isDarkTheme) {
-        val wv = webViewRef ?: return@LaunchedEffect
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
-            WebSettingsCompat.setAlgorithmicDarkeningAllowed(wv.settings, isDarkTheme)
-        }
-    }
-
-    LaunchedEffect(webViewRef, url) {
-        val wv = webViewRef ?: return@LaunchedEffect
-        if (UrlGuard.evaluateWebViewNavigation(url) == NavigationPolicy.AllowInApp && wv.url != url) {
-            wv.loadUrl(url)
-        }
-    }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            webViewRef?.apply {
-                stopLoading()
-                webChromeClient = null
-                destroy()
-            }
-            webViewRef = null
-        }
-    }
-
-    Box(modifier = modifier.fillMaxSize()) {
-        AndroidView(
-            modifier = Modifier.fillMaxSize(),
-            factory = { context ->
-                WebView(context).apply {
-                    layoutParams = ViewGroup.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                    )
-                    // Harden WebView surface against file/content access, JS bridges, and cleartext leaks
-                    removeJavascriptInterface("searchBoxJavaBridge_")
-                    removeJavascriptInterface("accessibility")
-                    removeJavascriptInterface("accessibilityTraversal")
-
-                    settings.apply {
-                        javaScriptEnabled = true
-                        domStorageEnabled = true
-                        allowFileAccess = false
-                        allowContentAccess = false
-                        @Suppress("DEPRECATION")
-                        allowFileAccessFromFileURLs = false
-                        @Suppress("DEPRECATION")
-                        allowUniversalAccessFromFileURLs = false
-                        @Suppress("DEPRECATION")
-                        saveFormData = false
-                        @Suppress("DEPRECATION")
-                        setGeolocationEnabled(false)
-                        mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-                        cacheMode = if (isOnline) WebSettings.LOAD_DEFAULT else WebSettings.LOAD_CACHE_ELSE_NETWORK
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            safeBrowsingEnabled = true
-                        }
-                    }
-
-                    if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
-                        WebSettingsCompat.setAlgorithmicDarkeningAllowed(settings, isDarkTheme)
-                    }
-
-                    webChromeClient = object : WebChromeClient() {
-                        override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                            loadProgress = newProgress
-                        }
-                    }
-
-                    webViewClient = object : WebViewClient() {
-                        override fun onPageStarted(view: WebView?, pageUrl: String?, favicon: Bitmap?) {
-                            canGoBack = view?.canGoBack() == true
-                        }
-
-                        override fun onPageFinished(view: WebView?, pageUrl: String?) {
-                            canGoBack = view?.canGoBack() == true
-                            loadProgress = 100
-                        }
-
-                        override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                            val reqUrl = request?.url?.toString()
-                            return when (val policy = UrlGuard.evaluateWebViewNavigation(reqUrl)) {
-                                NavigationPolicy.AllowInApp -> false
-                                is NavigationPolicy.OpenExternalBrowser -> {
-                                    onOpenExternalUrl(policy.url)
-                                    true
-                                }
-                                NavigationPolicy.Block -> {
-                                    onSecurityBlock(reqUrl ?: "")
-                                    true
-                                }
-                            }
-                        }
-
-                        override fun shouldInterceptRequest(
-                            view: WebView?,
-                            request: WebResourceRequest?,
-                        ): WebResourceResponse? {
-                            val reqUrl = request?.url?.toString() ?: return null
-                            if (reqUrl.startsWith("data:") || reqUrl.startsWith("blob:")) {
-                                return null
-                            }
-                            return if (UrlGuard.isAllowedWebViewSubresource(reqUrl)) {
-                                null
-                            } else {
-                                WebResourceResponse(
-                                    "text/plain",
-                                    "utf-8",
-                                    ByteArrayInputStream(ByteArray(0)),
-                                )
-                            }
-                        }
-
-                        override fun onReceivedSslError(
-                            view: WebView?,
-                            handler: SslErrorHandler?,
-                            error: SslError?,
-                        ) {
-                            // Never bypass TLS certificate validation
-                            handler?.cancel()
-                            onSecurityBlock("SSL certificate validation failed")
-                            onFallbackToOffline()
-                        }
-
-                        override fun onReceivedError(
-                            view: WebView?,
-                            request: WebResourceRequest?,
-                            error: WebResourceError?,
-                        ) {
-                            if (request?.isForMainFrame == true) {
-                                onFallbackToOffline()
-                            }
-                        }
-
-                        override fun onRenderProcessGone(
-                            view: WebView?,
-                            detail: RenderProcessGoneDetail?,
-                        ): Boolean {
-                            onFallbackToOffline()
-                            return true
-                        }
-                    }
-
-                    if (UrlGuard.evaluateWebViewNavigation(url) == NavigationPolicy.AllowInApp) {
-                        loadUrl(url)
-                    }
-                    webViewRef = this
-                }
-            },
-        )
-
-        if (loadProgress in 1..99) {
-            LinearProgressIndicator(
-                progress = { loadProgress / 100f },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.TopCenter),
             )
         }
     }

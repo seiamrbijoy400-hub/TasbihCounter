@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="offline_counter"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:shortcutShortLabel="@string/shortcut_offline_counter"
+        android:shortcutLongLabel="@string/shortcut_offline_counter">
+        <intent
+            android:action="bd.orgs.tasbihonline.app.ACTION_OFFLINE_COUNTER"
+            android:targetPackage="bd.orgs.tasbihonline.app"
+            android:targetClass="bd.orgs.tasbihonline.app.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="offline_quran"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:shortcutShortLabel="@string/shortcut_offline_quran"
+        android:shortcutLongLabel="@string/shortcut_offline_quran">
+        <intent
+            android:action="bd.orgs.tasbihonline.app.ACTION_OFFLINE_QURAN"
+            android:targetPackage="bd.orgs.tasbihonline.app"
+            android:targetClass="bd.orgs.tasbihonline.app.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="privacy_settings"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:shortcutShortLabel="@string/shortcut_settings"
+        android:shortcutLongLabel="@string/shortcut_settings">
+        <intent
+            android:action="bd.orgs.tasbihonline.app.ACTION_SETTINGS"
+            android:targetPackage="bd.orgs.tasbihonline.app"
+            android:targetClass="bd.orgs.tasbihonline.app.MainActivity" />
+    </shortcut>
+</shortcuts>

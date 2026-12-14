@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">তাসবিহ অনলাইন</string>
+    <string name="shortcut_offline_counter">অফলাইন কাউন্টার</string>
+    <string name="shortcut_offline_quran">অফলাইন কুরআন</string>
+    <string name="shortcut_settings">গোপনীয়তা ও ব্যাকআপ</string>
 </resources>

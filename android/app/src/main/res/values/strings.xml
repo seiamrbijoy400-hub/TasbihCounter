@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Tasbih Online</string>
+    <string name="shortcut_offline_counter">Offline Counter</string>
+    <string name="shortcut_offline_quran">Offline Quran</string>
+    <string name="shortcut_settings">Privacy &amp; Backup</string>
 </resources>
