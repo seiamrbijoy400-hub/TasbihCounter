@@ -668,23 +668,51 @@
     }
   }
 
-  /* 7. Sequential 33-33-34 After-Prayer Counter (used on /after-prayer-dhikr/ & /bn/namazer-por-tasbih/) */
+  /* 7. Sequential 33-33-34 After-Prayer Counter (supports EN, BN, TR, ID, AR, FR, UR) */
   function initSequentialCounter() {
     const root = document.getElementById('seq-counter-root');
     if (!root) return;
 
-    const isBn = currentLang === 'bn';
-    const phases = isBn
-      ? [
-          { ar: 'سُبْحَانَ اللَّهِ', name: 'সুবহানাল্লাহ', mean: 'আল্লাহ সব ত্রুটি থেকে পবিত্র', target: 33 },
-          { ar: 'الْحَمْدُ لِلَّهِ', name: 'আলহামদুলিল্লাহ', mean: 'সমস্ত প্রশংসা আল্লাহর জন্য', target: 33 },
-          { ar: 'اللَّهُ أَكْبَرُ', name: 'আল্লাহু আকবার', mean: 'আল্লাহ সর্বশ্রেষ্ঠ', target: 34 }
-        ]
-      : [
-          { ar: 'سُبْحَانَ اللَّهِ', name: 'SubhanAllah', mean: 'Glory be to Allah', target: 33 },
-          { ar: 'الْحَمْدُ لِلَّهِ', name: 'Alhamdulillah', mean: 'All praise is for Allah', target: 33 },
-          { ar: 'اللَّهُ أَكْبَرُ', name: 'Allahu Akbar', mean: 'Allah is the Greatest', target: 34 }
-        ];
+    const docLang = (document.documentElement.lang || 'en').toLowerCase().slice(0, 2);
+    const PHASE_SETS = {
+      bn: [
+        { ar: 'سُبْحَانَ اللَّهِ', name: 'সুবহানাল্লাহ', mean: 'আল্লাহ সব ত্রুটি থেকে পবিত্র', target: 33 },
+        { ar: 'الْحَمْدُ لِلَّهِ', name: 'আলহামদুলিল্লাহ', mean: 'সমস্ত প্রশংসা আল্লাহর জন্য', target: 33 },
+        { ar: 'اللَّهُ أَكْبَرُ', name: 'আল্লাহু আকবার', mean: 'আল্লাহ সর্বশ্রেষ্ঠ', target: 34 }
+      ],
+      tr: [
+        { ar: 'سُبْحَانَ اللَّهِ', name: 'Sübhanallah', mean: 'Allah her türlü eksiklikten münezzehtir', target: 33 },
+        { ar: 'الْحَمْدُ لِلَّهِ', name: 'Elhamdülillah', mean: 'Hamd yalnızca Allah’a mahsustur', target: 33 },
+        { ar: 'اللَّهُ أَكْبَرُ', name: 'Allahu Ekber', mean: 'Allah en büyüktür', target: 34 }
+      ],
+      id: [
+        { ar: 'سُبْحَانَ اللَّهِ', name: 'Subhanallah', mean: 'Maha Suci Allah', target: 33 },
+        { ar: 'الْحَمْدُ لِلَّهِ', name: 'Alhamdulillah', mean: 'Segala puji bagi Allah', target: 33 },
+        { ar: 'اللَّهُ أَكْبَرُ', name: 'Allahu Akbar', mean: 'Allah Maha Besar', target: 34 }
+      ],
+      ar: [
+        { ar: 'سُبْحَانَ اللَّهِ', name: 'سبحان الله', mean: 'تنزيه الله عن كل نقص', target: 33 },
+        { ar: 'الْحَمْدُ لِلَّهِ', name: 'الحمد لله', mean: 'الثناء والشكر لله وحده', target: 33 },
+        { ar: 'اللَّهُ أَكْبَرُ', name: 'الله أكبر', mean: 'الله أعظم من كل شيء', target: 34 }
+      ],
+      fr: [
+        { ar: 'سُبْحَانَ اللَّهِ', name: 'SubhanAllah', mean: 'Gloire à Allah', target: 33 },
+        { ar: 'الْحَمْدُ لِلَّهِ', name: 'Alhamdulillah', mean: 'Toute louange appartient à Allah', target: 33 },
+        { ar: 'اللَّهُ أَكْبَرُ', name: 'Allahu Akbar', mean: 'Allah est le Plus Grand', target: 34 }
+      ],
+      ur: [
+        { ar: 'سُبْحَانَ اللَّهِ', name: 'سبحان اللہ', mean: 'اللہ تمام عیبوں سے پاک ہے', target: 33 },
+        { ar: 'الْحَمْدُ لِلَّهِ', name: 'الحمد للہ', mean: 'تمام تعریفیں اللہ کے لیے ہیں', target: 33 },
+        { ar: 'اللَّهُ أَكْبَرُ', name: 'اللہ اکبر', mean: 'اللہ سب سے بڑا ہے', target: 34 }
+      ],
+      en: [
+        { ar: 'سُبْحَانَ اللَّهِ', name: 'SubhanAllah', mean: 'Glory be to Allah', target: 33 },
+        { ar: 'الْحَمْدُ لِلَّهِ', name: 'Alhamdulillah', mean: 'All praise is for Allah', target: 33 },
+        { ar: 'اللَّهُ أَكْبَرُ', name: 'Allahu Akbar', mean: 'Allah is the Greatest', target: 34 }
+      ]
+    };
+
+    const phases = PHASE_SETS[docLang] || PHASE_SETS.en;
 
     const counts = [0, 0, 0];
     let phaseIdx = 0;
