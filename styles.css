@@ -34,10 +34,14 @@
   --s6: 48px;
   --s8: 64px;
 
-  --font-display: 'Tiro Bangla', 'Cormorant Garamond', Georgia, serif;
+  --font-display: 'Cormorant Garamond', 'Tiro Bangla', Georgia, serif;
   --font-editorial: 'Cormorant Garamond', 'Tiro Bangla', Georgia, serif;
   --font-body: 'Hind Siliguri', system-ui, -apple-system, sans-serif;
   --font-arabic: 'Amiri', 'Times New Roman', serif;
+}
+
+html[lang^="bn"] {
+  --font-display: 'Tiro Bangla', 'Cormorant Garamond', Georgia, serif;
 }
 
 *, *::before, *::after {
@@ -293,28 +297,37 @@ p {
 
 .top-nav-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--s2);
+  gap: var(--s1) var(--s2);
 }
 
+.lang-switch-btn,
 .skip-intro-btn {
   min-height: 48px;
   padding: 6px 14px;
   border-radius: var(--radius-pill);
-  border: 1px solid rgba(212, 168, 83, 0.34);
+  border: 1px solid rgba(212, 168, 83, 0.36);
   background: rgba(11, 26, 51, 0.72);
   color: var(--cream-muted);
-  font-size: 0.84rem;
-  font-weight: 500;
+  font-size: 0.85rem;
+  font-weight: 600;
   cursor: pointer;
   transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
 }
 
+.lang-switch-btn {
+  color: var(--emerald);
+  border-color: rgba(47, 191, 138, 0.48);
+}
+
+.lang-switch-btn:hover,
+.lang-switch-btn:focus-visible,
 .skip-intro-btn:hover,
 .skip-intro-btn:focus-visible {
   color: var(--cream);
   border-color: var(--gold);
-  background: rgba(212, 168, 83, 0.14);
+  background: rgba(212, 168, 83, 0.16);
 }
 
 .hero-direct-link,
@@ -348,9 +361,10 @@ p {
   .top-nav-controls {
     gap: var(--s1);
   }
+  .lang-switch-btn,
   .skip-intro-btn {
-    padding: 6px 10px;
-    font-size: 0.78rem;
+    padding: 6px 12px;
+    font-size: 0.8rem;
   }
   .hero-direct-link {
     font-size: 0.86rem;
